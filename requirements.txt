@@ -3,5 +3,4 @@ TgCrypto
 motor
 pymongo
 aiohttp
-bson
 python-dotenv
