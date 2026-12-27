@@ -7,7 +7,7 @@ from utils.paginator import build_accounts_keyboard
 from utils.otp import check_session_alive
 
 
-@Client.on_message(filters.command("getotp") & filters.user(config.ADMIN_ID))
+@Client.on_message(filters.command("getotp"))
 async def getotp_handler(client: Client, message: Message):
     sessions = await db.get_all_sessions()
     if not sessions:
@@ -21,7 +21,7 @@ async def getotp_handler(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command("stats") & filters.user(config.ADMIN_ID))
+@Client.on_message(filters.command("stats"))
 async def stats_handler(client: Client, message: Message):
     stats = await db.get_stats()
     text = (
@@ -34,7 +34,7 @@ async def stats_handler(client: Client, message: Message):
     await message.reply_text(text)
 
 
-@Client.on_message(filters.command("search") & filters.user(config.ADMIN_ID))
+@Client.on_message(filters.command("search"))
 async def search_handler(client: Client, message: Message):
     if len(message.command) < 2:
         await message.reply_text("Usage: `/search <phone or username>`")
@@ -54,7 +54,7 @@ async def search_handler(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command("healthcheck") & filters.user(config.ADMIN_ID))
+@Client.on_message(filters.command("healthcheck"))
 async def healthcheck_handler(client: Client, message: Message):
     sessions = await db.get_all_sessions()
     if not sessions:
