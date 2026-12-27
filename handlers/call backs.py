@@ -76,6 +76,7 @@ async def callback_handler(client: Client, query: CallbackQuery):
     # Healthcheck
     if data == "healthcheck":
         await query.answer("🏥 Running health check...")
+        from utils.otp import check_session_alive
         sessions = await db.get_all_sessions()
         if not sessions:
             await query.message.reply_text("❌ No accounts saved.")
@@ -83,9 +84,6 @@ async def callback_handler(client: Client, query: CallbackQuery):
 
         dead_count = 0
         for s in sessions:
-            alive = await db  # placeholder
-            # utils.otp থেকে check_session_alive ইমপোর্ট করলে নিচের মতো:
-            from utils.otp import check_session_alive
             alive = await check_session_alive(
                 config.API_ID, config.API_HASH, s["string_session"]
             )
@@ -99,7 +97,6 @@ async def callback_handler(client: Client, query: CallbackQuery):
             f"• Dead: {dead_count}"
         )
         return
-
 
 async def _fetch_and_send(message, session_id: str):
     """একটি নির্দিষ্ট সেশনের OTP এনে মেসেজে পাঠায়"""
