@@ -7,7 +7,7 @@ from utils.logger import setup_logger
 
 logger = setup_logger()
 
-# Pyrogram ক্লায়েন্ট
+# Pyrogram client
 app = Client(
     name="otp_manager_bot",
     api_id=config.API_ID,
@@ -16,7 +16,8 @@ app = Client(
     in_memory=True,
 )
 
-# aiohttp ওয়েব সার্ভার (Render হেলথ চেকের জন্য)
+
+# aiohttp web server (for Render health check)
 async def health(request):
     return web.Response(text="OK")
 
@@ -39,7 +40,7 @@ async def start_web_server():
 
 
 async def run_bot():
-    # হ্যান্ডলারগুলো ইমপোর্ট করো (রেজিস্টার হওয়ার জন্য)
+    # Import handlers so decorators register them
     import handlers.start
     import handlers.getotp
     import handlers.callbacks
@@ -48,7 +49,7 @@ async def run_bot():
     await start_web_server()
     await app.start()
     logger.info("🤖 Bot started successfully")
-    await asyncio.Event().wait()  # অনন্তকাল চলবে
+    await asyncio.Event().wait()
 
 
 if __name__ == "__main__":
