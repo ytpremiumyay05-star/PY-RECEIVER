@@ -3,17 +3,35 @@ from pyrogram.types import Message
 from config import config
 
 
-@Client.on_message(filters.command("start") & filters.user(config.ADMIN_ID))
+@Client.on_message(filters.command("start"))
 async def start_handler(client: Client, message: Message):
+    is_admin = message.from_user.id == config.ADMIN_ID
     text = (
         "🔐 **OTP Manager Bot**\n\n"
-        "আপনার জন্য উপলব্ধ কমান্ডগুলো:\n\n"
-        "• `/login` — নতুন Telegram অ্যাকাউন্ট যোগ করুন\n"
-        "• `/logout` — বর্তমান সেশন মুছে ফেলুন\n"
-        "• `/getotp` — সব অ্যাকাউন্ট দেখুন ও OTP আনুন\n"
-        "• `/stats` — সেশনের পরিসংখ্যান\n"
-        "• `/healthcheck` — সব সেশন যাচাই করুন\n"
-        "• `/search <query>` — ফোন/নাম দিয়ে খুঁজুন\n\n"
-        "⚠️ শুধু অ্যাডমিন এই বট ব্যবহার করতে পারবেন।"
+        "Available commands:\n\n"
+        "• `/login` — Add a new Telegram account\n"
+        "• `/logout` — Remove your current session\n"
+        "• `/getotp` — Show all accounts and fetch OTPs\n"
+        "• `/stats` — Session statistics\n"
+        "• `/healthcheck` — Verify all sessions\n"
+        "• `/search <query>` — Search by phone/username\n"
     )
+    if is_admin:
+        text += "\n🛡️ Admin commands:\n• `/admin` — Open admin tools\n"
+    text += "\n⚠️ Use responsibly."
     await message.reply_text(text)
+
+
+@Client.on_message(filters.command("admin"))
+async def admin_handler(client: Client, message: Message):
+    if message.from_user.id != config.ADMIN_ID:
+        await message.reply_text("⛔ You are not authorized.")
+        return
+
+    await message.reply_text(
+        "🛡️ **Admin Tools**\n\n"
+        "• `/stats` — Session statistics\n"
+        "• `/healthcheck` — Verify all sessions\n"
+        "• `/logout` — Delete all sessions\n"
+        "• `/search <query>` — Search accounts\n"
+    )
