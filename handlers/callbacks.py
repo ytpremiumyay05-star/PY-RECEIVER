@@ -4,20 +4,15 @@ from pyrogram.types import CallbackQuery
 
 from config import config
 from database import db
-from utils.otp import fetch_otp
+from utils.otp import fetch_otp, check_session_alive
 from utils.paginator import build_accounts_keyboard
 
 
 @Client.on_callback_query()
 async def callback_handler(client: Client, query: CallbackQuery):
-    # শুধু অ্যাডমিন
-    if query.from_user.id != config.ADMIN_ID:
-        await query.answer("⛔ You are not authorized.", show_alert=True)
-        return
-
     data = query.data
 
-    # পেজিনেশন
+    # Pagination
     if data.startswith("page:"):
         page = int(data.split(":")[1])
         sessions = await db.get_all_sessions()
@@ -30,7 +25,7 @@ async def callback_handler(client: Client, query: CallbackQuery):
         await query.answer()
         return
 
-    # নির্দিষ্ট অ্যাকাউন্টের OTP
+    # Fetch OTP for a specific account
     if data.startswith("otp:"):
         session_id = data.split(":", 1)[1]
         await query.answer("🔄 Fetching OTP...")
@@ -40,9 +35,6 @@ async def callback_handler(client: Client, query: CallbackQuery):
     # Refresh OTP
     if data == "refresh_otp":
         await query.answer("🔄 Refreshing...")
-        await query.message.edit_text(
-            "🔄 Refreshing OTP list...",
-        )
         sessions = await db.get_all_sessions()
         if not sessions:
             await query.message.edit_text("❌ No accounts saved.")
@@ -54,7 +46,7 @@ async def callback_handler(client: Client, query: CallbackQuery):
         )
         return
 
-    # Search প্রম্পট
+    # Search prompt
     if data == "search_prompt":
         await query.answer()
         await query.message.reply_text("🔍 Use `/search <phone or username>` to search.")
@@ -76,7 +68,6 @@ async def callback_handler(client: Client, query: CallbackQuery):
     # Healthcheck
     if data == "healthcheck":
         await query.answer("🏥 Running health check...")
-        from utils.otp import check_session_alive
         sessions = await db.get_all_sessions()
         if not sessions:
             await query.message.reply_text("❌ No accounts saved.")
@@ -98,8 +89,8 @@ async def callback_handler(client: Client, query: CallbackQuery):
         )
         return
 
+
 async def _fetch_and_send(message, session_id: str):
-    """একটি নির্দিষ্ট সেশনের OTP এনে মেসেজে পাঠায়"""
     s = await db.get_session(session_id)
     if not s:
         await message.reply_text("❌ Session not found.")
