@@ -3,7 +3,7 @@ from pyrogram.types import Message
 from config import config
 
 
-@Client.on_message(filters.command("start"))
+@Client.on_message(filters.command("start") & filters.private)
 async def start_handler(client: Client, message: Message):
     is_admin = message.from_user.id == config.ADMIN_ID
     text = (
@@ -22,7 +22,7 @@ async def start_handler(client: Client, message: Message):
     await message.reply_text(text)
 
 
-@Client.on_message(filters.command("admin"))
+@Client.on_message(filters.command("admin") & filters.private)
 async def admin_handler(client: Client, message: Message):
     if message.from_user.id != config.ADMIN_ID:
         await message.reply_text("⛔ You are not authorized.")
