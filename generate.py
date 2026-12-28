@@ -1,5 +1,6 @@
-import asyncio
-from pyrogram import filters
+import uuid
+
+from pyrogram import Client, filters
 from pyrogram.types import Message
 from pyrogram.errors import SessionPasswordNeeded
 
@@ -21,7 +22,12 @@ async def login_handler(client, message: Message):
 
 @bot_app.on_message(filters.command("cancel"))
 async def cancel_login(client, message: Message):
-    login_state.pop(message.from_user.id, None)
+    state = login_state.pop(message.from_user.id, None)
+    if state and state.get("app"):
+        try:
+            await state["app"].disconnect()
+        except Exception:
+            pass
     await message.reply_text("❌ Login cancelled.")
 
 
@@ -40,8 +46,8 @@ async def login_text_handler(client, message: Message):
         phone = message.text.strip()
         await message.reply_text("📨 Sending OTP... Please wait.")
 
-        user_app = app(
-            name="login_session",
+        user_app = Client(
+            name=f"login_{message.from_user.id}_{uuid.uuid4().hex[:6]}",
             api_id=config.API_ID,
             api_hash=config.API_HASH,
             in_memory=True,
