@@ -1,6 +1,4 @@
-
 import asyncio
-import logging
 
 from aiohttp import web
 from pyrogram import idle
@@ -83,7 +81,7 @@ async def run_bot():
         raise
 
     finally:
-        if started and app.is_connected:
+        if started:
             try:
                 await app.stop()
                 logger.info("Bot stopped successfully")
