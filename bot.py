@@ -8,6 +8,16 @@ from utils.logger import setup_logger
 
 logger = setup_logger()
 
+# ---------------------------------------------------------
+# হ্যান্ডলারগুলো app তৈরির আগেই ইমপোর্ট করতে হবে,
+# যাতে Pyrogram-এর ডিসপ্যাচারে এগুলো রেজিস্টার হয়।
+# ---------------------------------------------------------
+import handlers.start
+import handlers.getotp
+import handlers.callbacks
+import generate
+
+# Pyrogram client
 app = Client(
     name="otp_manager_bot",
     api_id=config.API_ID,
@@ -17,6 +27,7 @@ app = Client(
 )
 
 
+# aiohttp web server (Render health check)
 async def health(request):
     return web.Response(text="OK")
 
@@ -39,12 +50,6 @@ async def start_web_server():
 
 
 async def run_bot():
-    # হ্যান্ডলার ইমপোর্ট করুন — এগুলো @Client.on_message ডেকোরেটরের মাধ্যমে গ্লোবালি রেজিস্টার হয়
-    import handlers.start
-    import handlers.getotp
-    import handlers.callbacks
-    import generate
-
     await start_web_server()
 
     while True:
@@ -54,7 +59,9 @@ async def run_bot():
             break
         except FloodWait as e:
             wait_time = e.value
-            logger.warning(f"⏳ FloodWait: waiting {wait_time} seconds")
+            logger.warning(
+                f"⏳ FloodWait: waiting {wait_time} seconds ({wait_time/60:.1f} min)"
+            )
             await asyncio.sleep(wait_time + 10)
 
     await idle()
