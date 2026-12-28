@@ -1,11 +1,11 @@
-from pyrogram import Client, filters
+from pyrogram import filters
 from pyrogram.types import Message
 from config import config
+from client import app
 
 
-@Client.on_message(filters.command("start") & filters.private)
-async def start_handler(client: Client, message: Message):
-    # Typing indicator দেখাও
+@app.on_message(filters.command("start") & filters.private)
+async def start_handler(client, message: Message):
     await client.send_chat_action(message.chat.id, "typing")
 
     is_admin = message.from_user.id == config.ADMIN_ID
@@ -25,8 +25,8 @@ async def start_handler(client: Client, message: Message):
     await message.reply_text(text)
 
 
-@Client.on_message(filters.command("admin") & filters.private)
-async def admin_handler(client: Client, message: Message):
+@app.on_message(filters.command("admin") & filters.private)
+async def admin_handler(client, message: Message):
     await client.send_chat_action(message.chat.id, "typing")
 
     if message.from_user.id != config.ADMIN_ID:
