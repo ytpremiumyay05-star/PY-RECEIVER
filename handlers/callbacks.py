@@ -1,18 +1,17 @@
 import asyncio
-from pyrogram import Client
 from pyrogram.types import CallbackQuery
 
 from config import config
 from database import db
 from utils.otp import fetch_otp, check_session_alive
 from utils.paginator import build_accounts_keyboard
+from client import app
 
 
-@Client.on_callback_query()
-async def callback_handler(client: Client, query: CallbackQuery):
+@app.on_callback_query()
+async def callback_handler(client, query: CallbackQuery):
     data = query.data
 
-    # Pagination
     if data.startswith("page:"):
         page = int(data.split(":")[1])
         sessions = await db.get_all_sessions()
@@ -25,14 +24,12 @@ async def callback_handler(client: Client, query: CallbackQuery):
         await query.answer()
         return
 
-    # Fetch OTP for a specific account
     if data.startswith("otp:"):
         session_id = data.split(":", 1)[1]
         await query.answer("🔄 Fetching OTP...")
         await _fetch_and_send(query.message, session_id)
         return
 
-    # Refresh OTP
     if data == "refresh_otp":
         await query.answer("🔄 Refreshing...")
         sessions = await db.get_all_sessions()
@@ -46,13 +43,11 @@ async def callback_handler(client: Client, query: CallbackQuery):
         )
         return
 
-    # Search prompt
     if data == "search_prompt":
         await query.answer()
         await query.message.reply_text("🔍 Use `/search <phone or username>` to search.")
         return
 
-    # Stats
     if data == "stats":
         stats = await db.get_stats()
         await query.answer()
@@ -65,7 +60,6 @@ async def callback_handler(client: Client, query: CallbackQuery):
         )
         return
 
-    # Healthcheck
     if data == "healthcheck":
         await query.answer("🏥 Running health check...")
         sessions = await db.get_all_sessions()
