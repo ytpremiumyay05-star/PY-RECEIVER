@@ -1,14 +1,15 @@
-from pyrogram import Client, filters
+from pyrogram import filters
 from pyrogram.types import Message
 
 from config import config
 from database import db
 from utils.paginator import build_accounts_keyboard
 from utils.otp import check_session_alive
+from client import app
 
 
-@Client.on_message(filters.command("getotp"))
-async def getotp_handler(client: Client, message: Message):
+@app.on_message(filters.command("getotp"))
+async def getotp_handler(client, message: Message):
     sessions = await db.get_all_sessions()
     if not sessions:
         await message.reply_text("❌ No accounts saved. Use /login to add one.")
@@ -21,8 +22,8 @@ async def getotp_handler(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command("stats"))
-async def stats_handler(client: Client, message: Message):
+@app.on_message(filters.command("stats"))
+async def stats_handler(client, message: Message):
     stats = await db.get_stats()
     text = (
         "📊 **Session Statistics**\n\n"
@@ -34,8 +35,8 @@ async def stats_handler(client: Client, message: Message):
     await message.reply_text(text)
 
 
-@Client.on_message(filters.command("search"))
-async def search_handler(client: Client, message: Message):
+@app.on_message(filters.command("search"))
+async def search_handler(client, message: Message):
     if len(message.command) < 2:
         await message.reply_text("Usage: `/search <phone or username>`")
         return
@@ -54,8 +55,8 @@ async def search_handler(client: Client, message: Message):
     )
 
 
-@Client.on_message(filters.command("healthcheck"))
-async def healthcheck_handler(client: Client, message: Message):
+@app.on_message(filters.command("healthcheck"))
+async def healthcheck_handler(client, message: Message):
     sessions = await db.get_all_sessions()
     if not sessions:
         await message.reply_text("❌ No accounts saved.")
