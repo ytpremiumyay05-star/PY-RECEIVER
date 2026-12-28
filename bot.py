@@ -1,6 +1,6 @@
 import asyncio
 from aiohttp import web
-from pyrogram import Client
+from pyrogram import Client, idle
 from pyrogram.errors import FloodWait
 
 from config import config
@@ -53,10 +53,10 @@ async def run_bot():
             break
         except FloodWait as e:
             wait_time = e.value
-            logger.warning(f"⏳ FloodWait: waiting {wait_time} seconds")
+            logger.warning(f"⏳ FloodWait: waiting {wait_time} seconds ({wait_time/60:.1f} min)")
             await asyncio.sleep(wait_time + 10)
 
-    await app.idle()
+    await idle()
 
 
 if __name__ == "__main__":
