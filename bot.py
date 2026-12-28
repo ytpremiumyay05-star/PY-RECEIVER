@@ -12,7 +12,6 @@ from utils.logger import setup_logger
 
 logger = setup_logger()
 
-# Register all handlers before starting the client
 import handlers.start
 import handlers.getotp
 import handlers.callbacks
@@ -44,39 +43,31 @@ async def start_web_server():
 
     await site.start()
 
-    logger.info(
-        "Web server started on port %s",
-        config.PORT
-    )
+    logger.info("Web server started on port %s", config.PORT)
 
     return runner
 
 
 async def run_bot():
     runner = None
-    bot_started = False
+    started = False
 
     try:
-        # Start Render health server
         runner = await start_web_server()
 
-        # Start Pyrogram client
-        while not bot_started:
+        while True:
             try:
                 await app.start()
-                bot_started = True
+                started = True
+                break
 
             except FloodWait as e:
-                wait_time = e.value
-
                 logger.warning(
                     "FloodWait: waiting %s seconds",
-                    wait_time
+                    e.value
                 )
+                await asyncio.sleep(e.value + 5)
 
-                await asyncio.sleep(wait_time + 5)
-
-        # Verify Telegram connection
         me = await app.get_me()
 
         logger.info(
@@ -85,25 +76,22 @@ async def run_bot():
             me.id
         )
 
-        # Keep bot running
         await idle()
-
-    except asyncio.CancelledError:
-        logger.warning("Bot shutdown requested")
-        raise
 
     except Exception:
         logger.exception("Bot runtime error")
         raise
 
     finally:
-        if app.is_connected:
-            await app.stop()
-            logger.info("Pyrogram client stopped")
+        if started and app.is_connected:
+            try:
+                await app.stop()
+                logger.info("Bot stopped successfully")
+            except Exception:
+                logger.exception("Bot shutdown error")
 
         if runner:
             await runner.cleanup()
-            logger.info("Web server stopped")
 
 
 if __name__ == "__main__":
