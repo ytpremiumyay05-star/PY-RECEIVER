@@ -1,5 +1,6 @@
 import re
-import asyncio
+import uuid
+
 from pyrogram import Client
 from pyrogram.errors import (
     SessionRevoked,
@@ -10,7 +11,10 @@ from pyrogram.errors import (
 )
 
 
-# 777000 (Telegram official) থেকে আসা মেসেজে OTP খোঁজার প্যাটার্ন
+# Telegram অফিসিয়াল OTP চ্যাট আইডি
+OTP_CHAT_IDS = (777000, 42777)
+
+# OTP খোঁজার প্যাটার্ন
 OTP_PATTERNS = [
     r"Login code:\s*(\d{4,6})",
     r"Your Telegram code:\s*(\d{4,6})",
@@ -33,12 +37,14 @@ def extract_otp(text: str):
 
 async def fetch_otp(api_id, api_hash, session_string, last_message_id=0):
     """
-    সেশন কানেক্ট করে 777000 থেকে সর্বশেষ মেসেজ পড়ে।
+    সেশন কানেক্ট করে 777000 ও 42777 থেকে সর্বশেষ মেসেজ পড়ে।
     রিটার্ন: (status, otp, full_text, message_id)
-      status = "new" | "no_new" | "error"
+      status = "new" | "no_new" | "dead" | "error"
     """
+    session_name = f"otp_temp_{uuid.uuid4().hex[:8]}"
+
     app = Client(
-        name="otp_temp_session",
+        name=session_name,
         api_id=api_id,
         api_hash=api_hash,
         session_string=session_string,
@@ -48,22 +54,29 @@ async def fetch_otp(api_id, api_hash, session_string, last_message_id=0):
     try:
         await app.connect()
 
-        # সর্বশেষ মেসেজ নাও 777000 থেকে
-        messages = []
-        async for msg in app.get_chat_history(777000, limit=1):
-            messages.append(msg)
+        latest_msg = None
+        latest_chat = None
 
-        if not messages:
+        for chat_id in OTP_CHAT_IDS:
+            try:
+                async for msg in app.get_chat_history(chat_id, limit=1):
+                    if latest_msg is None or msg.id > latest_msg.id:
+                        latest_msg = msg
+                        latest_chat = chat_id
+            except Exception:
+                # এই চ্যাটে মেসেজ না থাকলে বা অ্যাক্সেস না থাকলে এগিয়ে যাও
+                continue
+
+        if latest_msg is None:
             return ("no_new", None, None, last_message_id)
-
-        msg = messages[0]
 
         # আগেরবার দেখা মেসেজের চেয়ে নতুন কি না
-        if msg.id <= last_message_id:
+        if last_message_id and latest_msg.id <= last_message_id:
             return ("no_new", None, None, last_message_id)
 
-        otp = extract_otp(msg.text or msg.caption or "")
-        return ("new", otp, msg.text or msg.caption or "", msg.id)
+        text = latest_msg.text or latest_msg.caption or ""
+        otp = extract_otp(text)
+        return ("new", otp, text, latest_msg.id)
 
     except (
         SessionRevoked,
@@ -86,8 +99,10 @@ async def fetch_otp(api_id, api_hash, session_string, last_message_id=0):
 
 async def check_session_alive(api_id, api_hash, session_string):
     """সেশন জীবিত কি না যাচাই করে — True/False"""
+    session_name = f"health_{uuid.uuid4().hex[:8]}"
+
     app = Client(
-        name="health_session",
+        name=session_name,
         api_id=api_id,
         api_hash=api_hash,
         session_string=session_string,
