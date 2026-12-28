@@ -39,6 +39,7 @@ async def start_web_server():
 
 
 async def run_bot():
+    # হ্যান্ডলার ইমপোর্ট করুন — এগুলো @Client.on_message ডেকোরেটরের মাধ্যমে গ্লোবালি রেজিস্টার হয়
     import handlers.start
     import handlers.getotp
     import handlers.callbacks
@@ -53,7 +54,7 @@ async def run_bot():
             break
         except FloodWait as e:
             wait_time = e.value
-            logger.warning(f"⏳ FloodWait: waiting {wait_time} seconds ({wait_time/60:.1f} min)")
+            logger.warning(f"⏳ FloodWait: waiting {wait_time} seconds")
             await asyncio.sleep(wait_time + 10)
 
     await idle()
