@@ -1,13 +1,13 @@
 import asyncio
 from aiohttp import web
 from pyrogram import Client
+from pyrogram.errors import FloodWait
 
 from config import config
 from utils.logger import setup_logger
 
 logger = setup_logger()
 
-# Pyrogram client
 app = Client(
     name="otp_manager_bot",
     api_id=config.API_ID,
@@ -17,7 +17,6 @@ app = Client(
 )
 
 
-# aiohttp web server (for Render health check)
 async def health(request):
     return web.Response(text="OK")
 
@@ -40,16 +39,24 @@ async def start_web_server():
 
 
 async def run_bot():
-    # Import handlers so decorators register them
     import handlers.start
     import handlers.getotp
     import handlers.callbacks
     import generate
 
     await start_web_server()
-    await app.start()
-    logger.info("🤖 Bot started successfully")
-    await asyncio.Event().wait()
+
+    while True:
+        try:
+            await app.start()
+            logger.info("🤖 Bot started successfully")
+            break
+        except FloodWait as e:
+            wait_time = e.value
+            logger.warning(f"⏳ FloodWait: waiting {wait_time} seconds")
+            await asyncio.sleep(wait_time + 10)
+
+    await app.idle()
 
 
 if __name__ == "__main__":
