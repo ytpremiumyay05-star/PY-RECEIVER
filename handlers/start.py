@@ -5,6 +5,9 @@ from config import config
 
 @Client.on_message(filters.command("start") & filters.private)
 async def start_handler(client: Client, message: Message):
+    # Typing indicator দেখাও
+    await client.send_chat_action(message.chat.id, "typing")
+
     is_admin = message.from_user.id == config.ADMIN_ID
     text = (
         "🔐 **OTP Manager Bot**\n\n"
@@ -24,6 +27,8 @@ async def start_handler(client: Client, message: Message):
 
 @Client.on_message(filters.command("admin") & filters.private)
 async def admin_handler(client: Client, message: Message):
+    await client.send_chat_action(message.chat.id, "typing")
+
     if message.from_user.id != config.ADMIN_ID:
         await message.reply_text("⛔ You are not authorized.")
         return
