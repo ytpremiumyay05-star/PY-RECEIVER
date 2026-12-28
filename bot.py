@@ -1,33 +1,21 @@
 import asyncio
 from aiohttp import web
-from pyrogram import Client, idle
+from pyrogram import idle
 from pyrogram.errors import FloodWait
 
 from config import config
 from utils.logger import setup_logger
+from client import app
 
 logger = setup_logger()
 
-# ---------------------------------------------------------
-# হ্যান্ডলারগুলো app তৈরির আগেই ইমপোর্ট করতে হবে,
-# যাতে Pyrogram-এর ডিসপ্যাচারে এগুলো রেজিস্টার হয়।
-# ---------------------------------------------------------
+# হ্যান্ডলার ইমপোর্ট (এগুলো @app.on_message দিয়ে app-এ রেজিস্টার হবে)
 import handlers.start
 import handlers.getotp
 import handlers.callbacks
 import generate
 
-# Pyrogram client
-app = Client(
-    name="otp_manager_bot",
-    api_id=config.API_ID,
-    api_hash=config.API_HASH,
-    bot_token=config.BOT_TOKEN,
-    in_memory=True,
-)
 
-
-# aiohttp web server (Render health check)
 async def health(request):
     return web.Response(text="OK")
 
