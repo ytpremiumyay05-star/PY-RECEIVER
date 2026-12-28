@@ -3,6 +3,7 @@ import logging
 
 from pyrogram import filters
 from pyrogram.types import Message
+from pyrogram.enums import ChatAction
 
 from client import app
 from config import config
@@ -10,11 +11,8 @@ from config import config
 logger = logging.getLogger(__name__)
 
 
-# Debug handler: logs incoming messages without exposing their contents
-@app.on_message(
-    filters.all,
-    group=-1
-)
+# DEBUG: RECEIVE ALL MESSAGES
+@app.on_message(filters.all, group=-1)
 async def debug_all_messages(client, message: Message):
     logger.info(
         "UPDATE RECEIVED | Chat ID: %s | Message ID: %s | Type: %s",
@@ -25,20 +23,20 @@ async def debug_all_messages(client, message: Message):
 
 
 # START COMMAND
-@app.on_message(
-    filters.command("start") & filters.private
-)
+@app.on_message(filters.command("start") & filters.private)
 async def start_handler(client, message: Message):
 
     try:
-        logger.info(
-            "START COMMAND RECEIVED | User ID: %s",
-            message.from_user.id if message.from_user else "Unknown"
+        user_id = (
+            message.from_user.id
+            if message.from_user else "Unknown"
         )
+
+        logger.info("START COMMAND RECEIVED | User ID: %s", user_id)
 
         await client.send_chat_action(
             message.chat.id,
-            "typing"
+            ChatAction.TYPING
         )
 
         is_admin = (
@@ -67,20 +65,14 @@ async def start_handler(client, message: Message):
                 "⚙️ `/admin` — Open admin tools\n"
             )
 
-        text += (
-            "\n━━━━━━━━━━━━━━━━━━\n"
-            "⚠️ Use responsibly."
-        )
+        text += "\n━━━━━━━━━━━━━━━━━━\n⚠️ Use responsibly."
 
         await message.reply_text(
             text,
             quote=True
         )
 
-        logger.info(
-            "START RESPONSE SENT | User ID: %s",
-            message.from_user.id if message.from_user else "Unknown"
-        )
+        logger.info("START RESPONSE SENT | User ID: %s", user_id)
 
     except Exception:
         logger.exception("Start handler failed")
@@ -90,13 +82,11 @@ async def start_handler(client, message: Message):
                 "❌ Something went wrong. Please try again later."
             )
         except Exception:
-            logger.exception("Failed to send start error response")
+            logger.exception("Failed to send error response")
 
 
 # ADMIN COMMAND
-@app.on_message(
-    filters.command("admin") & filters.private
-)
+@app.on_message(filters.command("admin") & filters.private)
 async def admin_handler(client, message: Message):
 
     try:
@@ -111,7 +101,7 @@ async def admin_handler(client, message: Message):
 
         await client.send_chat_action(
             message.chat.id,
-            "typing"
+            ChatAction.TYPING
         )
 
         await message.reply_text(
@@ -123,7 +113,6 @@ async def admin_handler(client, message: Message):
             "🩺 `/healthcheck` — Verify all sessions\n"
             "🚪 `/logout` — Delete sessions\n"
             "🔎 `/search <query>` — Search accounts\n\n"
-            "━━━━━━━━━━━━━━━━━━\n"
             "🔐 Admin access verified."
         )
 
@@ -140,4 +129,4 @@ async def admin_handler(client, message: Message):
                 "❌ Admin command failed. Please try again."
             )
         except Exception:
-            logger.exception("Failed to send admin error response")
+            logger.exception("Admin error response failed")
